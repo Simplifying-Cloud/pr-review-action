@@ -19,7 +19,7 @@ inputs:
   max_tokens:
     description: 'Max response tokens'
     required: false
-    default: '4096'
+    default: '32000'
   review_focus:
     description: 'Custom review focus areas (one per line)'
     required: false

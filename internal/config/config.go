@@ -37,7 +37,7 @@ func Load() (*Config, error) {
 
 	maxTokens := os.Getenv("LLM_MAX_TOKENS")
 	if maxTokens == "" {
-		cfg.MaxTokens = 4096
+		cfg.MaxTokens = 32000
 	} else {
 		n, err := strconv.Atoi(maxTokens)
 		if err != nil {

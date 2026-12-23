@@ -114,7 +114,16 @@ func (c *Client) Complete(ctx context.Context, messages []ChatMessage, maxTokens
 		fmt.Printf("LLM usage: %d prompt tokens, %d completion tokens\n",
 			chatResp.Usage.PromptTokens, chatResp.Usage.CompletionTokens)
 
-		return chatResp.Choices[0].Message.Content, nil
+		choice := chatResp.Choices[0]
+		// A reasoning model can spend the whole budget before it answers. That is
+		// a failed call, not a review.
+		if choice.FinishReason == "length" {
+			return "", fmt.Errorf("the model used all %d tokens before finishing its review; raise max_tokens", maxTokens)
+		}
+		if strings.TrimSpace(choice.Message.Content) == "" {
+			return "", fmt.Errorf("the model returned an empty review (finish_reason %q)", choice.FinishReason)
+		}
+		return choice.Message.Content, nil
 	}
 
 	return "", fmt.Errorf("LLM request failed after %d attempts: %w", maxRetries, lastErr)
