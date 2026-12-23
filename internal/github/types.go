@@ -7,6 +7,9 @@ type PullRequest struct {
 	Head    struct {
 		SHA string `json:"sha"`
 	} `json:"head"`
+	Base struct {
+		SHA string `json:"sha"`
+	} `json:"base"`
 }
 
 func (pr *PullRequest) SHA() string {

@@ -22,11 +22,10 @@ func main() {
 	if err != nil {
 		log.Fatalf("config error: %v", err)
 	}
-	log.Printf("Reviewing PR #%d in %s/%s using model %s", cfg.PRNumber, cfg.RepoOwner, cfg.RepoName, cfg.LLMModel)
+	log.Printf("Reviewing PR #%d in %s/%s", cfg.PRNumber, cfg.RepoOwner, cfg.RepoName)
 
 	// 2. Initialize clients
 	gh := github.NewClient(cfg.GitHubToken, cfg.APIURL)
-	ai := llm.NewClient(cfg.LLMBaseURL, cfg.LLMAPIKey, cfg.LLMModel)
 
 	// 3. Fetch PR data
 	pr, err := gh.GetPR(cfg.RepoOwner, cfg.RepoName, cfg.PRNumber)
@@ -61,17 +60,33 @@ func main() {
 	log.Printf("PR: %s (%d files changed, %d bytes diff)", pr.Title, len(files), len(diff))
 
 	// 4. Build prompt
-	messages := review.BuildPrompt(pr, diff, files, cfg.ReviewFocus, cfg.ExtraPrompt)
+	agentsMD, err := gh.GetFile(cfg.RepoOwner, cfg.RepoName, "AGENTS.md", pr.Base.SHA)
+	if err != nil {
+		log.Fatalf("%v", err)
+	}
+	const maxAgentsMD = 20_000
+	if len(agentsMD) > maxAgentsMD {
+		agentsMD = agentsMD[:maxAgentsMD]
+	}
+	messages := review.BuildPrompt(pr, diff, files, agentsMD, cfg.ReviewFocus, cfg.ExtraPrompt)
 
 	// 5. Call LLM
 	ctx, cancel := context.WithTimeout(context.Background(), 8*time.Minute)
 	defer cancel()
 
 	log.Println("Calling LLM for review...")
-	response, err := ai.Complete(ctx, messages, cfg.MaxTokens)
+	var response string
+	model := cfg.LLMModel
+	if cfg.PlatformURL != "" {
+		response, model, err = llm.NewPlatform(cfg.PlatformURL, cfg.AccessClientID, cfg.AccessClientSecret).
+			Review(ctx, messages[0].Content, messages[1].Content)
+	} else {
+		response, err = llm.NewClient(cfg.LLMBaseURL, cfg.LLMAPIKey, cfg.LLMModel).Complete(ctx, messages, cfg.MaxTokens)
+	}
 	if err != nil {
 		log.Fatalf("LLM error: %v", err)
 	}
+	log.Printf("Reviewed by %s", model)
 
 	// 6. Parse response
 	output, err := review.ParseOutput(response)
@@ -100,7 +115,7 @@ func main() {
 	}
 
 	// 8. Build summary
-	summary := formatSummary(output, skippedComments, truncated, cfg.LLMModel, cfg.ReviewFocus, len(files), len(diff))
+	summary := formatSummary(output, skippedComments, truncated, model, cfg.ReviewFocus, len(files), len(diff))
 
 	// 9. Map verdict to GitHub review event
 	event := "COMMENT"

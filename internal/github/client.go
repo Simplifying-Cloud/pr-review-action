@@ -59,6 +59,19 @@ func (c *Client) GetPRFiles(owner, repo string, prNum int) ([]PRFile, error) {
 	return files, nil
 }
 
+// GetFile returns one file at a commit, or "" when the repository does not have it.
+func (c *Client) GetFile(owner, repo, path, ref string) (string, error) {
+	url := fmt.Sprintf("%s/repos/%s/%s/contents/%s?ref=%s", c.apiURL, owner, repo, path, ref)
+	body, err := c.get(url, "application/vnd.github.raw+json")
+	if err != nil {
+		if strings.HasPrefix(err.Error(), "HTTP 404") {
+			return "", nil
+		}
+		return "", fmt.Errorf("fetching %s: %w", path, err)
+	}
+	return string(body), nil
+}
+
 func (c *Client) SubmitReview(owner, repo string, prNum int, review *ReviewSubmission) error {
 	err := c.postReview(owner, repo, prNum, review)
 	if err != nil && review.Event == "APPROVE" && isApprovalForbidden(err) {

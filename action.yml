@@ -7,15 +7,29 @@ inputs:
     required: false
     default: ${{ github.token }}
   llm_base_url:
-    description: 'OpenAI-compatible API base URL (e.g. https://openrouter.ai/api/v1/)'
-    required: true
+    description: 'OpenAI-compatible API base URL (e.g. https://openrouter.ai/api/v1/). Required unless platform_url is set.'
+    required: false
+    default: ''
   llm_api_key:
     description: 'API key for the LLM provider'
     required: false
     default: ''
   llm_model:
-    description: 'Model name (e.g. anthropic/claude-sonnet-4-6)'
-    required: true
+    description: 'Model name (e.g. anthropic/claude-sonnet-4-6). Required unless platform_url is set.'
+    required: false
+    default: ''
+  platform_url:
+    description: 'Origin of a review platform that chooses the model and adds its own standards. Replaces the llm_* inputs.'
+    required: false
+    default: ''
+  access_client_id:
+    description: 'Cloudflare Access service token client ID for platform_url'
+    required: false
+    default: ''
+  access_client_secret:
+    description: 'Cloudflare Access service token client secret for platform_url'
+    required: false
+    default: ''
   max_tokens:
     description: 'Max response tokens'
     required: false
@@ -37,6 +51,9 @@ runs:
     LLM_BASE_URL: ${{ inputs.llm_base_url }}
     LLM_API_KEY: ${{ inputs.llm_api_key }}
     LLM_MODEL: ${{ inputs.llm_model }}
+    PLATFORM_URL: ${{ inputs.platform_url }}
+    ACCESS_CLIENT_ID: ${{ inputs.access_client_id }}
+    ACCESS_CLIENT_SECRET: ${{ inputs.access_client_secret }}
     LLM_MAX_TOKENS: ${{ inputs.max_tokens }}
     REVIEW_FOCUS: ${{ inputs.review_focus }}
     EXTRA_PROMPT: ${{ inputs.extra_prompt }}

@@ -20,19 +20,27 @@ type Config struct {
 	LLMModel   string
 	MaxTokens  int
 
+	// PlatformURL, when set, replaces the LLM settings above.
+	PlatformURL        string
+	AccessClientID     string
+	AccessClientSecret string
+
 	ReviewFocus string
 	ExtraPrompt string
 }
 
 func Load() (*Config, error) {
 	cfg := &Config{
-		GitHubToken: getEnv("INPUT_GITHUB_TOKEN", os.Getenv("GITHUB_TOKEN")),
-		LLMBaseURL:  os.Getenv("LLM_BASE_URL"),
-		LLMAPIKey:   os.Getenv("LLM_API_KEY"),
-		LLMModel:    os.Getenv("LLM_MODEL"),
-		ReviewFocus: os.Getenv("REVIEW_FOCUS"),
-		ExtraPrompt: os.Getenv("EXTRA_PROMPT"),
-		APIURL:      getEnv("GITHUB_API_URL", "https://api.github.com"),
+		GitHubToken:        getEnv("INPUT_GITHUB_TOKEN", os.Getenv("GITHUB_TOKEN")),
+		LLMBaseURL:         os.Getenv("LLM_BASE_URL"),
+		LLMAPIKey:          os.Getenv("LLM_API_KEY"),
+		LLMModel:           os.Getenv("LLM_MODEL"),
+		PlatformURL:        os.Getenv("PLATFORM_URL"),
+		AccessClientID:     os.Getenv("ACCESS_CLIENT_ID"),
+		AccessClientSecret: os.Getenv("ACCESS_CLIENT_SECRET"),
+		ReviewFocus:        os.Getenv("REVIEW_FOCUS"),
+		ExtraPrompt:        os.Getenv("EXTRA_PROMPT"),
+		APIURL:             getEnv("GITHUB_API_URL", "https://api.github.com"),
 	}
 
 	maxTokens := os.Getenv("LLM_MAX_TOKENS")
@@ -49,11 +57,17 @@ func Load() (*Config, error) {
 	if cfg.GitHubToken == "" {
 		return nil, fmt.Errorf("GITHUB_TOKEN is required")
 	}
-	if cfg.LLMBaseURL == "" {
-		return nil, fmt.Errorf("LLM_BASE_URL is required")
-	}
-	if cfg.LLMModel == "" {
-		return nil, fmt.Errorf("LLM_MODEL is required")
+	if cfg.PlatformURL != "" {
+		if cfg.AccessClientID == "" || cfg.AccessClientSecret == "" {
+			return nil, fmt.Errorf("platform_url needs access_client_id and access_client_secret; are the secrets set for this repository?")
+		}
+	} else {
+		if cfg.LLMBaseURL == "" {
+			return nil, fmt.Errorf("LLM_BASE_URL is required")
+		}
+		if cfg.LLMModel == "" {
+			return nil, fmt.Errorf("LLM_MODEL is required")
+		}
 	}
 
 	repo := os.Getenv("GITHUB_REPOSITORY")
